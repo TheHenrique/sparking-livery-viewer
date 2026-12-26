@@ -47,7 +47,27 @@ def build(ext, files, out, front_dz=0.0, rear_dz=0.0, banner=None, gen_banner=Fa
         buf = io.BytesIO(); im.save(buf, 'PNG', optimize=True)
         images.append({'bufferView':addview(buf.getvalue()),'mimeType':'image/png','name':name})
         texs.append({'source':len(images)-1,'sampler':0})
-        imgidx[cache] = (len(texs)-1, im.size, im.getextrema()[3][0] < 128); return imgidx[cache]
+        white = np.asarray(im.convert('RGB').resize((32, 32))).mean() > 240   # textura branca: a cor vem do material
+        imgidx[cache] = (len(texs)-1, im.size, im.getextrema()[3][0] < 128, white); return imgidx[cache]
+    # pre-leitura: textura da skin (outros materiais podem usar a mesma, ex.: asa do GT-R)
+    # e orientacao da faixa do para-brisa (UV pode vir invertido)
+    skin_tex, flip_u, flip_v = None, False, False
+    for f in files:
+        secs, ms = parse(ext+f)
+        for s in secs:
+            m = ms[s['mat']]; k = m['name']
+            if k == SKIN_MAT and not skin_tex: skin_tex = diffuse(m)
+            if (k == BANNER_MAT or 'BANNER' in k.upper()) and s['idx']:
+                A = np.frombuffer(s['A'], '<f4').reshape(-1,8); B = np.frombuffer(s['B'], '<f4').reshape(-1,8)
+                sel = A[:,2] < 0.3
+                if sel.sum() < 4: sel = np.ones(len(A), bool)
+                v = B[:,1] + (B[:,1] < 0)
+                if np.ptp(A[sel,0]) > 0 and np.corrcoef(B[sel,0], A[sel,0])[0,1] < 0: flip_u = True
+                if np.ptp(A[sel,1]) > 0 and np.corrcoef(v[sel], A[sel,1])[0,1] > 0: flip_v = True
+    def _orient(im):
+        if flip_u: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        if flip_v: im = im.transpose(Image.FLIP_TOP_BOTTOM)
+        return im
     glass = []
     for f in files:
         secs, ms = parse(ext+f); prims = []
@@ -57,15 +77,19 @@ def build(ext, files, out, front_dz=0.0, rear_dz=0.0, banner=None, gen_banner=Fa
             if key not in matidx:
                 tex = diffuse(m); blend = bool(m['flags'] & 0x20)
                 mat = {'name':key,'pbrMetallicRoughness':{'metallicFactor':0.0,'roughnessFactor':0.5}}
-                if key == SKIN_MAT: tex = None      # skin padrao fora: o site aplica a skin enviada
+                skin_like = key == SKIN_MAT or (skin_tex and tex == skin_tex)
+                if skin_like: tex = None; mat['name'] = SKIN_MAT   # skin padrao fora: o site aplica a skin enviada
                 is_banner = key == BANNER_MAT or 'BANNER' in key.upper()
                 if is_banner and banner and tex:
                     def _banner(im):   # mantem o alfa original (formato da faixa)
-                        new = make_banner(im.convert('RGB'), banner).convert('RGBA'); new.putalpha(im.getchannel('A')); return new
+                        new = _orient(make_banner(_orient(im.convert('RGB')), banner, _orient(im.getchannel('A')))).convert('RGBA'); new.putalpha(im.getchannel('A')); return new
                     info = image(tex, _banner)
                 else:
                     info = image(tex) if tex else None
-                if key == SKIN_MAT: mat['pbrMetallicRoughness']['baseColorFactor'] = [0.02,0.02,0.02,1]
+                if skin_like: mat['pbrMetallicRoughness']['baseColorFactor'] = [0.02,0.02,0.02,1]
+                elif info and info[3] and all(0 <= c <= 1.0 for c in m['diffuse'][:3]) and min(m['diffuse'][:3]) < 0.98:
+                    # cor do material (alguns modelos usam textura branca + cor no material)
+                    mat['pbrMetallicRoughness']['baseColorFactor'] = [round(c ** 2.2, 4) for c in m['diffuse'][:3]] + [1]
                 if info: mat['pbrMetallicRoughness']['baseColorTexture'] = {'index':info[0]}
                 elif re.search(r'TIRE|TYRE', key.upper()): mat['pbrMetallicRoughness']['baseColorFactor'] = [0.06,0.06,0.06,1]
                 elif re.search(r'RIM|WHEEL|DISC', key.upper()): mat['pbrMetallicRoughness']['baseColorFactor'] = [0.25,0.25,0.25,1]

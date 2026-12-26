@@ -62,6 +62,8 @@ async function carregarCarro(car) {
       const m = o.material;
       if (m.name === car.skinMaterial) skinMats.push(m);
       if (m.transparent) { m.depthWrite = false; o.renderOrder = 1; }
+      // faixa do para-brisa: desenha por cima da carroceria quando as duas ficam no mesmo lugar
+      if (/^WCEXTRA1$|BANNER/i.test(m.name)) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }
     });
     // centraliza no chão
     const box = new THREE.Box3().setFromObject(root);

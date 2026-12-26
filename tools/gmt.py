@@ -17,9 +17,10 @@ def parse(path):
     p = last+4; mats = []
     for m in range(nm):
         name = cstr(d[p:p+64]); mflags = struct.unpack_from('<I', d, p+0x40)[0]
+        diffuse = struct.unpack_from('<4f', d, p+0x54)   # cor difusa do material (RGBA)
         s0 = d.find(SIG, p+0x40)-0x41
         cnt = struct.unpack_from('<I', d, s0-4)[0]
         stages = [(cstr(d[s0+k*0xac:s0+k*0xac+64]),) + struct.unpack_from('<5I', d, s0+k*0xac+0x48) for k in range(cnt)]
-        mats.append(dict(name=name, flags=mflags, stages=stages))
+        mats.append(dict(name=name, flags=mflags, stages=stages, diffuse=diffuse))
         p = s0+cnt*0xac
     return secs, mats
