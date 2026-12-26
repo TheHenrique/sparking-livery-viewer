@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sparking GT3 · Scapes</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="scapes.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "./vendor/three/build/three.module.min.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+  } }
+  </script>
+</head>
+<body class="scapes">
+  <div id="viewer"></div>
+
+  <aside class="painel scapes-painel" id="painel">
+    <div class="topo">
+      <h1>Sparking GT3 <span>Scapes</span></h1>
+      <a class="link" href="index.html">← Visualizar</a>
+    </div>
+
+    <details open>
+      <summary>Carro e skin</summary>
+      <label>Carro <select id="carro"></select></label>
+      <label class="arquivo">
+        <input id="skin" type="file" accept="image/png">
+        <span>Importar skin (PNG)</span>
+      </label>
+      <label>Esterço das rodas <output id="esterco-v">0°</output>
+        <input id="esterco" type="range" min="-30" max="30" step="1" value="0">
+      </label>
+      <label>Girar o carro (giro automático) <output id="giro-v">parado</output>
+        <input id="giro" type="range" min="-60" max="60" step="1" value="0">
+      </label>
+      <p id="status" role="status"></p>
+    <p class="aviso-privacidade">A skin fica só no seu navegador. Nada é enviado.</p>
+    </details>
+
+    <details open>
+      <summary>Câmera</summary>
+      <div class="linha">
+        <button data-modo="orbita" class="modo ativo">Órbita</button>
+        <button data-modo="livre" class="modo">Livre (WASD)</button>
+      </div>
+      <div class="grade">
+        <button data-vista="frente">Frente</button>
+        <button data-vista="tres-quartos">3/4 dianteira</button>
+        <button data-vista="lateral">Lateral</button>
+        <button data-vista="tres-quartos-tras">3/4 traseira</button>
+        <button data-vista="traseira">Traseira</button>
+        <button data-vista="cima">De cima</button>
+        <button data-vista="chao">Rente ao chão</button>
+      </div>
+      <label>Lente <output id="lente-v">50 mm</output>
+        <input id="lente" type="range" min="14" max="200" step="1" value="50">
+      </label>
+    </details>
+
+    <details>
+      <summary>Trajeto de câmera</summary>
+      <p class="ajuda">Posicione a câmera e clique em “Adicionar ponto”. Com 2 ou mais pontos, a câmera anda suave entre eles.</p>
+      <div class="linha">
+        <button id="kf-add">Adicionar ponto</button>
+        <button id="kf-limpar">Limpar</button>
+      </div>
+      <ol id="kf-lista"></ol>
+      <label>Duração do trajeto <output id="kf-dur-v">8 s</output>
+        <input id="kf-dur" type="range" min="2" max="15" step="1" value="8">
+      </label>
+      <div class="linha">
+        <button id="kf-play">▶ Tocar</button>
+        <button id="kf-rec" class="destaque">● Gravar trajeto</button>
+      </div>
+    </details>
+
+    <details>
+      <summary>Cenário</summary>
+      <label>Tipo
+        <select id="cenario">
+          <option value="preto">Preto (igual ao visualizador)</option>
+          <option value="estudio">Estúdio (chão escuro)</option>
+          <option value="cor">Cor / degradê</option>
+          <option value="ceu">Céu aberto</option>
+          <option value="praia">Praia (fim de tarde)</option>
+          <option value="box">Box do pit</option>
+          <option value="cidade">Rua da cidade (noite)</option>
+        </select>
+      </label>
+      <div data-cen="cor">
+        <div class="linha">
+          <label>Topo <input id="cor1" type="color" value="#2b2f36"></label>
+          <label>Base <input id="cor2" type="color" value="#050505"></label>
+        </div>
+      </div>
+      <label data-cen="cor preto">Força da sombra <output id="sombra-v">0.6</output>
+        <input id="sombra" type="range" min="0" max="1" step="0.05" value="0.6">
+      </label>
+    </details>
+
+    <details>
+      <summary>Luz</summary>
+      <div class="grade">
+        <button data-luz="meio-dia">Meio-dia</button>
+        <button data-luz="tarde">Fim de tarde</button>
+        <button data-luz="amanhecer">Amanhecer</button>
+        <button data-luz="estudio">Estúdio</button>
+        <button data-luz="noite">Noite</button>
+        <button data-luz="fiel">Cores fiéis</button>
+      </div>
+      <label>Direção do sol <output id="sol-az-v">35°</output>
+        <input id="sol-az" type="range" min="0" max="360" step="1" value="35"></label>
+      <label>Altura do sol <output id="sol-el-v">45°</output>
+        <input id="sol-el" type="range" min="1" max="90" step="1" value="45"></label>
+      <label>Força do sol <output id="sol-int-v">3.0</output>
+        <input id="sol-int" type="range" min="0" max="8" step="0.1" value="3"></label>
+      <label>Cor do sol (temperatura) <output id="sol-k-v">5500 K</output>
+        <input id="sol-k" type="range" min="1800" max="10000" step="100" value="5500"></label>
+      <label>Luz ambiente <output id="amb-v">0.6</output>
+        <input id="amb" type="range" min="0" max="3" step="0.05" value="0.6"></label>
+      <label>Reflexos do ambiente <output id="env-v">0.6</output>
+        <input id="env" type="range" min="0" max="2" step="0.05" value="0.6"></label>
+    </details>
+
+    <details>
+      <summary>Efeitos</summary>
+      <label>Exposição <output id="expo-v">1.00</output>
+        <input id="expo" type="range" min="0.2" max="3" step="0.01" value="1"></label>
+      <label>Curva de cor
+        <select id="tom">
+          <option value="neutral">Neutra (cores da pintura)</option>
+          <option value="agx">Fílmica (AgX)</option>
+          <option value="aces">Cinema (ACES)</option>
+        </select>
+      </label>
+      <label>Contraste <output id="contraste-v">1.00</output>
+        <input id="contraste" type="range" min="0.5" max="1.6" step="0.01" value="1"></label>
+      <label>Saturação <output id="saturacao-v">1.00</output>
+        <input id="saturacao" type="range" min="0" max="2" step="0.01" value="1"></label>
+      <label class="check"><input id="dof" type="checkbox"> Desfoque de fundo (profundidade de campo)</label>
+      <div data-fx="dof">
+        <label>Abertura <output id="dof-ab-v">0.6</output>
+          <input id="dof-ab" type="range" min="0.05" max="3" step="0.05" value="0.6"></label>
+        <label class="check"><input id="dof-auto" type="checkbox" checked> Foco automático no carro</label>
+        <label>Distância de foco <output id="dof-dist-v">6.0 m</output>
+          <input id="dof-dist" type="range" min="0.5" max="40" step="0.1" value="6"></label>
+      </div>
+      <label>Brilho (bloom) <output id="bloom-v">0.00</output>
+        <input id="bloom" type="range" min="0" max="1.5" step="0.01" value="0"></label>
+      <label>Vinheta <output id="vinheta-v">0.00</output>
+        <input id="vinheta" type="range" min="0" max="1.5" step="0.01" value="0"></label>
+      <label>Qualidade
+        <select id="qualidade">
+          <option value="leve">Leve (PC fraco)</option>
+          <option value="media" selected>Média</option>
+          <option value="alta">Alta</option>
+        </select>
+      </label>
+    </details>
+
+    <details open>
+      <summary>Captura</summary>
+      <label>Tamanho da foto
+        <select id="foto-escala">
+          <option value="1">Tamanho da tela</option>
+          <option value="2" selected>2x</option>
+          <option value="4">4x</option>
+        </select>
+      </label>
+      <div class="linha">
+        <button id="tirar-foto">📷 Foto (PNG)</button>
+        <button id="gravar" class="destaque">● Gravar vídeo</button>
+      </div>
+      <p class="ajuda">Vídeos de até 15 segundos. H esconde o painel. A gravação pega só a imagem do carro, sem o painel.</p>
+    </details>
+  </aside>
+
+  <div id="rec-ind" hidden>● REC <span id="rec-tempo">0:00</span> / 0:15</div>
+  <div id="carregando" hidden>Carregando modelo…</div>
+  <p class="dica" id="dica">Órbita: arraste para girar · roda para zoom · botão direito para mover · H esconde o painel</p>
+
+  <script type="module" src="src/scapes.js"></script>
+</body>
+</html>

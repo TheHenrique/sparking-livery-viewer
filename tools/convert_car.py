@@ -69,6 +69,9 @@ def main():
     ap.add_argument('--front', type=float); ap.add_argument('--rear', type=float)
     ap.add_argument('--no-auto', action='store_true')
     ap.add_argument('--banner')
+    ap.add_argument('--faixa-da-skin', metavar='DDS', help='faixa pintada na skin (Acura): recorta dessa skin e mostra sempre')
+    ap.add_argument('--vidro-motor', action='store_true', help='deixa transparente o vidro do motor que vem na textura da faixa (Audi)')
+    ap.add_argument('--faixa-sem-verde', action='store_true', help='pinta de preto as partes verdes da faixa original')
     ap.add_argument('--gerar-faixa', action='store_true', help='cria faixa sobre o vidro se o carro nao tiver uma')
     a = ap.parse_args()
     gen = glob.glob(os.path.join(a.car, '*raphics.gen'))[0]
@@ -87,7 +90,7 @@ def main():
             if f and abs(np.mean(f)) > 0.03: front = round(float(np.mean(f)), 3)
             if r and abs(np.mean(r)) > 0.03: rear = round(float(np.mean(r)), 3)
     print('ajuste aplicado: dianteiras', front, 'traseiras', rear)
-    mats = build(ext, files, a.out, front, rear, banner=a.banner, gen_banner=a.gerar_faixa)
+    mats = build(ext, files, a.out, front, rear, banner=a.banner, gen_banner=a.gerar_faixa, faixa_sem_verde=a.faixa_sem_verde, vidro_motor=a.vidro_motor, faixa_da_skin=a.faixa_da_skin)
     if a.banner and not any(m == 'WCEXTRA1' or 'BANNER' in m.upper() for m in mats): print('aviso: este carro nao tem faixa de para-brisa propria (mantido como no mod)')
     print('materiais:', ' '.join(mats))
     print('OK', a.out, round(os.path.getsize(a.out)/1e6, 2), 'MB')

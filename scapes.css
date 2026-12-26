@@ -1,0 +1,43 @@
+.scapes-painel { max-height: calc(100vh - 32px); overflow-y: auto; gap: 8px; width: min(320px, calc(100vw - 32px)); }
+.scapes-painel.oculto { display: none; }
+.topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.link, .nav-scapes { color: #8fbfff; font-size: 12px; text-decoration: none; }
+.link:hover, .nav-scapes:hover { text-decoration: underline; }
+
+details { border-top: 1px solid #262626; padding-top: 8px; }
+details > *:not(summary) { margin-top: 8px; }
+summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #ddd; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: '▸ '; color: #777; }
+details[open] > summary::before { content: '▾ '; }
+
+label { position: relative; }
+label output { position: absolute; top: 0; right: 0; color: #ccc; font-variant-numeric: tabular-nums; }
+label.check { flex-direction: row; align-items: center; gap: 8px; color: #bbb; }
+input[type=range] { width: 100%; accent-color: #e8e8e8; }
+input[type=color] { width: 100%; height: 30px; padding: 0; border: 1px solid #333; border-radius: 6px; background: #111; }
+
+.linha { display: flex; gap: 6px; }
+.linha > * { flex: 1; }
+.grade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.scapes-painel button { padding: 7px 8px; background: #1b1b1b; color: #ddd; border: 1px solid #333; border-radius: 6px;
+  font-size: 12px; cursor: pointer; }
+.scapes-painel button:hover { background: #252525; }
+.scapes-painel button.ativo { background: #e8e8e8; color: #000; border-color: #e8e8e8; }
+.scapes-painel button.destaque { border-color: #a33; color: #ff8a8a; }
+.scapes-painel button.gravando { background: #a11; color: #fff; border-color: #a11; }
+.scapes-painel button:disabled { opacity: .45; cursor: default; }
+.ajuda { margin: 0; font-size: 11px; color: #777; line-height: 1.4; }
+
+#kf-lista { margin: 0; padding-left: 18px; font-size: 12px; color: #aaa; }
+#kf-lista li { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+#kf-lista li button { padding: 2px 6px; font-size: 11px; }
+
+[data-cen], [data-fx] { display: none; flex-direction: column; gap: 8px; }
+[data-cen].visivel, [data-fx].visivel { display: flex; }
+
+#rec-ind { position: fixed; top: 16px; right: 16px; padding: 6px 10px; background: rgba(170,17,17,.9); color: #fff;
+  font-size: 12px; font-weight: 700; border-radius: 6px; font-variant-numeric: tabular-nums; }
+#rec-ind[hidden] { display: none; }
+body.scapes .dica { color: #666; }
+body.scapes.sem-painel .dica { display: none; }

@@ -25,7 +25,7 @@ def corner(name):
     m = CORNER.search(n)
     return m.group(1) if m else None
 
-def build(ext, files, out, front_dz=0.0, rear_dz=0.0, banner=None, gen_banner=False, log=print):
+def build(ext, files, out, front_dz=0.0, rear_dz=0.0, banner=None, gen_banner=False, faixa_sem_verde=False, vidro_motor=False, faixa_da_skin=None, log=print):
     ext = os.path.join(ext, '')
     bin_ = bytearray(); bviews=[]; accs=[]; meshes=[]; nodes=[]; mats=[]; matidx={}; images=[]; texs=[]; imgidx={}
     def addview(b, target=None):
@@ -74,13 +74,45 @@ def build(ext, files, out, front_dz=0.0, rear_dz=0.0, banner=None, gen_banner=Fa
         c = corner(f); dz = (front_dz if c in ('LF','RF') else rear_dz) if c else 0.0
         for s in secs:
             m = ms[s['mat']]; key = m['name'] or os.path.splitext(f)[0]
+            faixa_skin = False
+            if faixa_da_skin and 'BODY' in f.upper() and key == SKIN_MAT and s['nv'] < 1000:
+                Az = np.frombuffer(s['A'], '<f4').reshape(-1,8)
+                if Az[:,1].min() > 0.9 and np.ptp(Az[:,2]) < 0.8:   # pedaco pequeno no alto do para-brisa: e a faixa pintada na skin
+                    faixa_skin = True; key = 'BANNER_SKIN'
+            if faixa_skin and key not in matidx:
+                Bz = np.frombuffer(s['B'], '<f4').reshape(-1,8)[:,:2].copy(); Bz[:,1] += (Bz[:,1] < 0)
+                src = Image.open(faixa_da_skin).convert('RGBA'); W, H = src.size
+                x0, y0 = max(0, int(Bz[:,0].min()*W) - 2), max(0, int(Bz[:,1].min()*H) - 2)
+                x1, y1 = min(W, int(np.ceil(Bz[:,0].max()*W)) + 2), min(H, int(np.ceil(Bz[:,1].max()*H)) + 2)
+                faixa_crop = (x0/W, y0/H, (x1-x0)/W, (y1-y0)/H)
+                im = src.crop((x0, y0, x1, y1)); im.putalpha(255)
+                buf = io.BytesIO(); im.save(buf, 'PNG')
+                images.append({'bufferView':addview(buf.getvalue()),'mimeType':'image/png','name':'faixa_da_skin.png'})
+                texs.append({'source':len(images)-1,'sampler':0})
+                mats.append({'name':'BANNER_SKIN','pbrMetallicRoughness':{'metallicFactor':0.0,'roughnessFactor':0.5,'baseColorTexture':{'index':len(texs)-1}}})
+                matidx[key] = len(mats)-1; log('  faixa recortada da skin:', os.path.basename(faixa_da_skin))
             if key not in matidx:
                 tex = diffuse(m); blend = bool(m['flags'] & 0x20)
                 mat = {'name':key,'pbrMetallicRoughness':{'metallicFactor':0.0,'roughnessFactor':0.5}}
                 skin_like = key == SKIN_MAT or (skin_tex and tex == skin_tex)
                 if skin_like: tex = None; mat['name'] = SKIN_MAT   # skin padrao fora: o site aplica a skin enviada
                 is_banner = key == BANNER_MAT or 'BANNER' in key.upper()
-                if is_banner and banner and tex:
+                if is_banner and vidro_motor and tex and not banner:
+                    def _vidro(im):   # parte escura semitransparente da textura (vidro do motor) fica transparente como vidro
+                        a = np.asarray(im.convert('RGBA')).copy(); r, g, b = (a[..., i].astype(int) for i in range(3))
+                        vidro = (a[..., 3] > 0) & ((r + g + b) < 40)
+                        vidro[: int(a.shape[0] * 0.42)] = False   # so a metade de baixo (a faixa fica intacta)
+                        a[vidro, 3] = 90; return Image.fromarray(a, 'RGBA')
+                    info = image(tex, _vidro)
+                elif is_banner and faixa_sem_verde and tex and not banner:
+                    def _sem_verde(im):   # pinta de preto as partes verdes da faixa original
+                        a = np.asarray(im.convert('RGBA')).copy(); r, g, b = (a[..., i].astype(int) for i in range(3))
+                        verde = (g > r + 30) & (g > b + 30)
+                        escuros = a[..., :3][(r + g + b) < 90]
+                        fundo = np.median(escuros, 0).astype(np.uint8) if len(escuros) else np.array([18, 18, 18], np.uint8)
+                        a[verde, :3] = fundo; return Image.fromarray(a, 'RGBA')
+                    info = image(tex, _sem_verde)
+                elif is_banner and banner and tex:
                     def _banner(im):   # mantem o alfa original (formato da faixa)
                         new = _orient(make_banner(_orient(im.convert('RGB')), banner, _orient(im.getchannel('A')))).convert('RGBA'); new.putalpha(im.getchannel('A')); return new
                     info = image(tex, _banner)
@@ -103,6 +135,7 @@ def build(ext, files, out, front_dz=0.0, rear_dz=0.0, banner=None, gen_banner=Fa
                 glass.append(A[:,:3][np.array(s['idx']).reshape(-1,3)].astype(float))
             pos = A[:,0:3].copy(); nrm = A[:,3:6].copy(); uv = B[:,0:2].copy()
             uv[:,1] += np.where(uv[:,1] < 0, 1.0, 0.0)
+            if faixa_skin: uv = (uv - np.array(faixa_crop[:2])) / np.array(faixa_crop[2:])
             pos[:,2] += dz
             pos[:,0] *= -1; nrm[:,0] *= -1        # rFactor e mao-esquerda: espelha X (ja corrige o sentido das faces)
             l = np.linalg.norm(nrm, axis=1, keepdims=True); l[l == 0] = 1; nrm = (nrm/l).astype('<f4')

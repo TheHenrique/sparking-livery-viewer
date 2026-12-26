@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { lerSkin } from './seguranca.js';
 
 const el = (id) => document.getElementById(id);
 const status = (msg, tipo = '') => { el('status').textContent = msg; el('status').className = tipo; };
@@ -91,9 +92,9 @@ el('skin').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
-  if (file.type !== 'image/png') { status('O arquivo precisa ser PNG.', 'erro'); return; }
+  const { bmp, erro } = await lerSkin(file);
+  if (erro) { status(erro, 'erro'); return; }
   try {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'none' });
     const tex = new THREE.Texture(bmp);
     tex.flipY = false;                  // UVs do rFactor usam origem no topo
     tex.colorSpace = THREE.SRGBColorSpace;
