@@ -10,22 +10,34 @@ from mas import extract
 from gmt import parse
 from build import build, corner
 
-EXCLUDE = re.compile(r'(COLLISION|SHADOW|DRIVER|HELMET|COCKPIT|CPIT|BACKFIRE|GLO(_|\.)|GLOW|STEERING|SWHEEL|DIRTSCREEN|_LOD[2-9]|_LOD[B-Z])', re.I)
+EXCLUDE = re.compile(r'(COLLISION|SHADOW|DRIVER|HELMET|COCKPIT|BACKFIRE|GLO(_|\.)|GLOW|STEERING|SWHEEL|DIRTSCREEN|_LOD[2-9]|_LOD[B-Z])', re.I)
 LOD = re.compile(r'_(EXP|A|B|C|LOD1|LODA)(?=(_|\.GMT$))', re.I)
 
+VIEW_DIST = 5.0
+
 def pick_meshes(gen, available):
-    names = []
-    for n in re.findall(r'MESHFILE\s*=\s*([^\s]+)', open(gen, errors='ignore').read(), re.I):
-        u = n.upper()
+    """Malhas que o jogo mostra de perto no detalhe maximo: todas as instancias exceto cockpit, volante, piloto, capacete,
+    escapamento e brilho das luzes;
+    linhas <MAX> (ou sem tag) visiveis a VIEW_DIST metros. Fica de fora: cockpit, volante, piloto, capacete, luzes de brilho,
+    sombra e colisao."""
+    names, inst = [], ''
+    for line in open(gen, errors='ignore'):
+        l = line.split('//')[0]
+        m = re.match(r'\s*INSTANCE\s*=\s*(\S+)', l, re.I)
+        if m: inst = m.group(1).upper(); continue
+        m = re.search(r'MESHFILE\s*=\s*([^\s]+)', l, re.I)
+        if not m: continue
+        if re.match(r'(COCKPIT|WHEEL|WHEELEXT|DRIVER|HELMET|BACKFIRE|HLIGHT|BLIGHT|REVERSELIGHT)', inst): continue
+        if re.search(r'RENDER\s*=\s*FALSE', l, re.I): continue
+        tag = re.match(r'\s*<(\w+)>', l)
+        if tag and tag.group(1).upper() != 'MAX': continue
+        # malha que o jogo mostra a VIEW_DIST metros (distancia da camera do site)
+        lin = re.search(r'LODIN\s*=\s*\(\s*([\d.]+)', l, re.I); lout = re.search(r'LODOUT\s*=\s*\(\s*([\d.]+)', l, re.I)
+        if lin and float(lin.group(1)) > VIEW_DIST: continue
+        if lout and float(lout.group(1)) <= VIEW_DIST: continue
+        u = m.group(1).upper()
         if u in available and u not in names and not EXCLUDE.search(u): names.append(u)
-    # agrupa por nome sem o sufixo de LOD e fica com o mais detalhado (EXP > A > B > C)
-    rank = {'EXP':0,'A':1,'LOD1':1,'LODA':1,'B':2,'C':3}
-    best = {}
-    for u in names:
-        m = LOD.search(u)
-        key, r = (LOD.sub('', u, count=1), rank[m.group(1).upper()]) if m else (u, 1)
-        if key not in best or r < best[key][1]: best[key] = (u, r)
-    return [v[0] for v in best.values()]
+    return names
 
 def verts(path):
     s, _ = parse(path)
@@ -57,6 +69,7 @@ def main():
     ap.add_argument('--front', type=float); ap.add_argument('--rear', type=float)
     ap.add_argument('--no-auto', action='store_true')
     ap.add_argument('--banner')
+    ap.add_argument('--gerar-faixa', action='store_true', help='cria faixa sobre o vidro se o carro nao tiver uma')
     a = ap.parse_args()
     gen = glob.glob(os.path.join(a.car, '*raphics.gen'))[0]
     masname = [m for m in re.findall(r'MASFILE\s*=\s*([^\s]+)', open(gen, errors='ignore').read(), re.I) if os.path.exists(os.path.join(a.car, m))][0]
@@ -74,8 +87,8 @@ def main():
             if f and abs(np.mean(f)) > 0.03: front = round(float(np.mean(f)), 3)
             if r and abs(np.mean(r)) > 0.03: rear = round(float(np.mean(r)), 3)
     print('ajuste aplicado: dianteiras', front, 'traseiras', rear)
-    mats = build(ext, files, a.out, front, rear, banner=a.banner)
-    if a.banner and 'WCEXTRA1' not in mats and 'BANNER_GERADO' not in mats: print('aviso: nao foi possivel criar a faixa do para-brisa')
+    mats = build(ext, files, a.out, front, rear, banner=a.banner, gen_banner=a.gerar_faixa)
+    if a.banner and not any(m == 'WCEXTRA1' or 'BANNER' in m.upper() for m in mats): print('aviso: este carro nao tem faixa de para-brisa propria (mantido como no mod)')
     print('materiais:', ' '.join(mats))
     print('OK', a.out, round(os.path.getsize(a.out)/1e6, 2), 'MB')
 

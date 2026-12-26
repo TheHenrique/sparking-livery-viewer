@@ -25,7 +25,7 @@ def corner(name):
     m = CORNER.search(n)
     return m.group(1) if m else None
 
-def build(ext, files, out, front_dz=0.0, rear_dz=0.0, banner=None, log=print):
+def build(ext, files, out, front_dz=0.0, rear_dz=0.0, banner=None, gen_banner=False, log=print):
     ext = os.path.join(ext, '')
     bin_ = bytearray(); bviews=[]; accs=[]; meshes=[]; nodes=[]; mats=[]; matidx={}; images=[]; texs=[]; imgidx={}
     def addview(b, target=None):
@@ -58,7 +58,8 @@ def build(ext, files, out, front_dz=0.0, rear_dz=0.0, banner=None, log=print):
                 tex = diffuse(m); blend = bool(m['flags'] & 0x20)
                 mat = {'name':key,'pbrMetallicRoughness':{'metallicFactor':0.0,'roughnessFactor':0.5}}
                 if key == SKIN_MAT: tex = None      # skin padrao fora: o site aplica a skin enviada
-                if key == BANNER_MAT and banner and tex:
+                is_banner = key == BANNER_MAT or 'BANNER' in key.upper()
+                if is_banner and banner and tex:
                     def _banner(im):   # mantem o alfa original (formato da faixa)
                         new = make_banner(im.convert('RGB'), banner).convert('RGBA'); new.putalpha(im.getchannel('A')); return new
                     info = image(tex, _banner)
@@ -87,7 +88,7 @@ def build(ext, files, out, front_dz=0.0, rear_dz=0.0, banner=None, log=print):
                           'indices':addacc(idx,'SCALAR',5123,34963),'material':matidx[key]})
         if prims:
             meshes.append({'name':os.path.splitext(f)[0],'primitives':prims}); nodes.append({'name':meshes[-1]['name'],'mesh':len(meshes)-1})
-    if banner and BANNER_MAT not in matidx and glass:
+    if banner and gen_banner and not any(k == BANNER_MAT or 'BANNER' in k.upper() for k in matidx) and glass:
         strip = make_strip(np.concatenate(glass))
         if strip:
             pos, uv, idx, aspect = strip
