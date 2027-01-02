@@ -129,7 +129,7 @@ def build(ext, files, out, front_dz=0.0, rear_dz=0.0, banner=None, gen_banner=Fa
                 elif info and info[2] and 'DECAL' in (key + (tex or '')).upper():
                     mat['alphaMode'] = 'MASK'; mat['alphaCutoff'] = 0.5   # decal sem flag, recorta pelo alfa
                 mats.append(mat); matidx[key] = len(mats)-1
-            if not s['idx']: continue
+            if len(s['idx']) <= 3: continue   # secao vazia ou com 1 triangulo solto (restos de malha)
             A = np.frombuffer(s['A'], '<f4').reshape(-1,8); B = np.frombuffer(s['B'], '<f4').reshape(-1,8)
             if 'BODY' in f.upper() and re.search(r'WINDOW|GLASS', key.upper()) and (m['flags'] & 0x20):
                 glass.append(A[:,:3][np.array(s['idx']).reshape(-1,3)].astype(float))

@@ -14,6 +14,9 @@ def parse(path):
                          idx=struct.unpack_from('<%dH' % ni, d, offI+4)))
         last = max(last, offI+4+2*ni)
     nm = struct.unpack_from('<I', d, last)[0]
+    if not 0 < nm < 1000:   # malha com indices cortados (ex.: asa do Acura): acha a lista de materiais pela assinatura
+        last = d.find(SIG, last) - 0x41 - 972 - 4
+        nm = struct.unpack_from('<I', d, last)[0]
     p = last+4; mats = []
     for m in range(nm):
         name = cstr(d[p:p+64]); mflags = struct.unpack_from('<I', d, p+0x40)[0]

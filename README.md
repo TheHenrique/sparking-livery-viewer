@@ -11,7 +11,7 @@ Site estático para visualizar skins (PNG, qualquer resolução) nos carros GT3 
   ```
   Lê o `*Graphics.gen`, pega as malhas do maior LOD (sem piloto, capacete e cockpit) e centraliza as rodas nos arcos automaticamente
   (ajuste manual: `--front` / `--rear` em metros, + = para trás).
-  A faixa do para-brisa fica igual à do mod (Lamborghini: `--faixa-sem-verde`, que pinta de preto as laterais verdes; Audi: `--vidro-motor`, que deixa transparente o vidro do motor, que vem preto na textura da faixa; Acura: `--faixa-da-skin "<pasta do carro>/GRADIENT RACING/acura_nsx_imsa_2466.dds"`, porque a faixa vem pintada na skin). Opcional: `--banner "NOME"` troca por fundo preto com o nome em branco.
+  A faixa do para-brisa fica igual à do mod (Lamborghini: `--faixa-sem-verde`, que pinta de preto as laterais verdes; Audi: `--vidro-motor`, que deixa transparente o vidro do motor, que vem preto na textura da faixa; Acura: sem opção, a faixa e a asa seguem a skin do piloto). Opcional: `--banner "NOME"` troca por fundo preto com o nome em branco.
   Acura, Aston Martin, Corvette e Toyota não têm faixa própria e ficaram como no mod (`--gerar-faixa` cria uma sobre o vidro, se quiser).
   As malhas usadas são as que o jogo mostra a 5 m no detalhe máximo (lidas do `*Graphics.gen`).
   Fonte: Poppins Bold (`tools/fonts`, licença SIL Open Font License).
